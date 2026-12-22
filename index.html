@@ -419,6 +419,70 @@
       localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
       renderHistory();
       showToast("Riwayat tersimpan!");
+    }
+    document.getElementById("btnCopyWA").addEventListener("click", async () => {
+      const totalTunjangan = state.tunjangan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const totalLembur = hitungLembur();
+      const totalPotongan = state.potongan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const totalKebutuhan = state.kebutuhan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const thp = state.gajiPokok + totalTunjangan + totalLembur - totalPotongan;
+      const sisa = thp - totalKebutuhan;
+
+      const teks = [
+        "*Ringkasan Gaji & Keuangan*",
+        `Gaji Pokok: ${formatRupiah(state.gajiPokok)}`,
+        `Tunjangan: ${formatRupiah(totalTunjangan)}`,
+        `Lembur: ${formatRupiah(totalLembur)}`,
+        `Potongan: -${formatRupiah(totalPotongan)}`,
+        `THP: *${formatRupiah(thp)}*`,
+        `Kebutuhan Harian: -${formatRupiah(totalKebutuhan)}`,
+        `Sisa Uang: *${formatRupiah(sisa)}*`
+      ].join("\n");
+
+      try {
+        await navigator.clipboard.writeText(teks);
+        showToast("Tersalin ke clipboard!");
+      } catch {
+        showToast("Gagal menyalin otomatis.");
+      }
     });
 
-    document.getElementById("btnCopyWA").addEventListener("cli
+    document.getElementById("btnReset").addEventListener("click", () => {
+      state = structuredClone(defaultState);
+      saveState();
+      renderAll();
+      showToast("Data direset ke awal.");
+    });
+
+    // Tabs
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll("main > section").forEach((s) => s.classList.add("hidden"));
+        document.getElementById("tab-" + target).classList.remove("hidden");
+        document.querySelectorAll(".nav-btn").forEach((b) => {
+          b.className = "nav-btn py-3 text-slate-500";
+        });
+        btn.className = "nav-btn py-3 text-emerald-700 border-t-2 border-emerald-600";
+      });
+    });
+
+    // Modal Install
+    document.getElementById("btnInstallGuide").addEventListener("click", () => {
+      document.getElementById("modalInstall").classList.remove("hidden");
+    });
+    document.getElementById("btnCloseModal").addEventListener("click", () => {
+      document.getElementById("modalInstall").classList.add("hidden");
+    });
+
+    // Service Worker (PWA)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
