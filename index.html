@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Kalkulator Gaji & Keuangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-24">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3.5 shadow-md">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-bold leading-tight">Kalkulator Gaji & Keuangan</h1>
+        <p class="text-[11px] text-slate-300">Auto-save lokal (HP Android / Web)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnInstallGuide" class="text-xs bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition">
+          Install
+        </button>
+        <button id="btnReset" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-4">
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 text-white rounded-2xl p-5 shadow-lg">
+        <p class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Sisa Uang (Setelah Kebutuhan)</p>
+        <p id="dispSisaUang" class="text-3xl font-extrabold mt-1 tabular-nums">Rp 0</p>
+        <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/15 text-xs">
+          <div>
+            <span class="text-slate-300 block">Take Home Pay (THP)</span>
+            <span id="dispTHP" class="text-sm font-bold text-emerald-300 tabular-nums">Rp 0</span>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-300 block">Total Pemasukan</span>
+            <span id="dispPemasukan" class="text-sm font-bold text-white tabular-nums">Rp 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200/70">
+          <p class="text-[11px] text-slate-500">Lembur</p>
+          <p id="dispLembur" class="text-sm font-bold text-sky-600 mt-0.5 tabular-nums">Rp 0</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200/70">
+          <p class="text-[11px] text-slate-500">Potongan Gaji</p>
+          <p id="dispPotongan" class="text-sm font-bold text-rose-600 mt-0.5 tabular-nums">Rp 0</p>
+        </div>
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200/70">
+          <p class="text-[11px] text-slate-500">Kebutuhan</p>
+          <p id="dispKebutuhan" class="text-sm font-bold text-amber-600 mt-0.5 tabular-nums">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Bar Proporsi -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-2">
+        <div class="flex justify-between text-xs font-medium">
+          <span>Proporsi Pemakaian Gaji</span>
+          <span id="dispPersenPakai" class="text-slate-500">0%</span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="barPotongan" class="bg-rose-500 h-full transition-all" style="width:0%"></div>
+          <div id="barKebutuhan" class="bg-amber-400 h-full transition-all" style="width:0%"></div>
+        </div>
+        <div class="flex gap-4 text-[11px] text-slate-600 pt-1">
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></i>Potongan</span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i>Kebutuhan Harian</span>
+        </div>
+      </div>
+
+      <!-- Aksi Cepat -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btnCopyWA" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition">
+          Salin ke WA
+        </button>
+        <button id="btnSaveHistory" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition">
+          Simpan Riwayat
+        </button>
+      </div>
+      <p id="toastMsg" class="text-center text-xs text-emerald-700 font-medium h-4"></p>
+    </section>
+
+    <!-- TAB 2: PENDAPATAN & LEMBUR -->
+    <section id="tab-pendapatan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">Gaji Pokok</h2>
+        <div>
+          <label class="text-xs text-slate-500">Nominal (Rp)</label>
+          <input id="inputGajiPokok" type="text" inputmode="numeric" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Tunjangan</h2>
+          <button id="btnAddTunjangan" class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg border border-emerald-200">+ Tambah</button>
+        </div>
+        <div id="listTunjangan" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Kalkulator Lembur</h2>
+          <select id="modeLembur" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-slate-50">
+            <option value="standar">Rumus ÷ 173</option>
+            <option value="manual">Tarif / Jam Manual</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-500">Jam Lembur</label>
+            <input id="inputJamLembur" type="number" step="0.5" min="0" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 tabular-nums" value="0" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-500">Pengali / Tarif (Rp)</label>
+            <input id="inputTarifLembur" type="text" inputmode="numeric" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 tabular-nums" value="1.5" />
+          </div>
+        </div>
+        <p class="text-xs text-slate-500">Total Lembur: <strong id="labelTotalLembur" class="text-sky-700 tabular-nums">Rp 0</strong></p>
+      </div>
+    </section>
+
+    <!-- TAB 3: POTONGAN & KEBUTUHAN -->
+    <section id="tab-potongan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Potongan Gaji (Wajib / Pajak / BPJS)</h2>
+          <button id="btnAddPotongan" class="text-xs bg-rose-50 text-rose-700 font-semibold px-3 py-1.5 rounded-lg border border-rose-200">+ Tambah</button>
+        </div>
+        <div id="listPotongan" class="space-y-2"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Kebutuhan Sehari-hari</h2>
+          <button id="btnAddKebutuhan" class="text-xs bg-amber-50 text-amber-700 font-semibold px-3 py-1.5 rounded-lg border border-amber-200">+ Tambah</button>
+        </div>
+        <div id="listKebutuhan" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RIWAYAT -->
+    <section id="tab-riwayat" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Riwayat Perhitungan</h2>
+        <button id="btnClearHistory" class="text-xs text-rose-600 font-semibold">Hapus Semua</button>
+      </div>
+      <div id="listRiwayat" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal Panduan Install -->
+  <div id="modalInstall" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">Pasang di HP Android</h3>
+      <ol class="text-xs text-slate-600 space-y-2 list-decimal pl-4">
+        <li>Jika dibuka lewat <strong>Chrome</strong> (setelah di-hosting): ketuk menu <strong>⋮</strong> → <strong>Add to Home screen</strong> / <strong>Install app</strong>.</li>
+        <li>Jika ingin file <strong>.apk</strong>: bungkus file ini ke folder <code>assets/index.html</code> pada proyek Android Studio WebView, lalu <strong>Build APK</strong>.</li>
+      </ol>
+      <button id="btnCloseModal" class="w-full bg-slate-900 text-white text-sm font-semibold py-2.5 rounded-xl">Mengerti</button>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30">
+    <div class="max-w-xl mx-auto grid grid-cols-4 text-[11px] font-semibold">
+      <button data-tab="dashboard" class="nav-btn py-3 text-emerald-700 border-t-2 border-emerald-600">Ringkasan</button>
+      <button data-tab="pendapatan" class="nav-btn py-3 text-slate-500">Pendapatan</button>
+      <button data-tab="potongan" class="nav-btn py-3 text-slate-500">Potongan</button>
+      <button data-tab="riwayat" class="nav-btn py-3 text-slate-500">Riwayat</button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "kalkulator_gaji_state_v1";
+    const HISTORY_KEY = "kalkulator_gaji_history_v1";
+
+    const defaultState = {
+      gajiPokok: 5000000,
+      tunjangan: [
+        { nama: "Tunjangan Makan", nominal: 600000 },
+        { nama: "Tunjangan Transport", nominal: 400000 }
+      ],
+      modeLembur: "standar",
+      jamLembur: 10,
+      tarifLembur: 1.5,
+      potongan: [
+        { nama: "BPJS Kesehatan & TK", nominal: 250000 },
+        { nama: "PPh 21 / Lainnya", nominal: 100000 }
+      ],
+      kebutuhan: [
+        { nama: "Makan & Kopi Harian", nominal: 1200000 },
+        { nama: "Bensin / Parkir", nominal: 500000 },
+        { nama: "Listrik, Air & Internet", nominal: 450000 }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function parseRupiah(val) {
+      const n = Number(String(val || "").replace(/[^\d]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatRupiah(n) {
+      return "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      el.textContent = msg;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => (el.textContent = ""), 2200);
+    }
+
+    function hitungLembur() {
+      const jam = Math.max(0, Number(state.jamLembur) || 0);
+      if (state.modeLembur === "manual") {
+        return jam * (Number(state.tarifLembur) || 0);
+      }
+      const pengali = Number(state.tarifLembur) || 1.5;
+      return (state.gajiPokok / 173) * pengali * jam;
+    }
+
+    function renderItems(containerId, arr, colorClass) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      arr.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(item.nama)}" placeholder="Nama item"
+            class="flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-slate-300 nama-inp" />
+          <input type="text" inputmode="numeric" value="${Number(item.nominal || 0).toLocaleString("id-ID")}"
+            class="w-32 px-3 py-2 text-sm rounded-xl border border-slate-300 text-right tabular-nums nominal-inp ${colorClass}" />
+          <button class="px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-xl del-btn">✕</button>
+        `;
+        row.querySelector(".nama-inp").addEventListener("input", (e) => {
+          item.nama = e.target.value;
+          saveState();
+        });
+        row.querySelector(".nominal-inp").addEventListener("input", (e) => {
+          const n = parseRupiah(e.target.value);
+          item.nominal = n;
+          e.target.value = n.toLocaleString("id-ID");
+          saveState();
+          updateSummary();
+        });
+        row.querySelector(".del-btn").addEventListener("click", () => {
+          arr.splice(idx, 1);
+          saveState();
+          renderAll();
+        });
+        el.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function updateSummary() {
+      const totalTunjangan = state.tunjangan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const totalLembur = hitungLembur();
+      const totalPemasukan = state.gajiPokok + totalTunjangan + totalLembur;
+
+      const totalPotongan = state.potongan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const totalKebutuhan = state.kebutuhan.reduce((a, b) => a + (b.nominal || 0), 0);
+
+      const thp = totalPemasukan - totalPotongan;
+      const sisaUang = thp - totalKebutuhan;
+
+      document.getElementById("dispSisaUang").textContent = formatRupiah(sisaUang);
+      document.getElementById("dispTHP").textContent = formatRupiah(thp);
+      document.getElementById("dispPemasukan").textContent = formatRupiah(totalPemasukan);
+      document.getElementById("dispLembur").textContent = formatRupiah(totalLembur);
+      document.getElementById("dispPotongan").textContent = formatRupiah(totalPotongan);
+      document.getElementById("dispKebutuhan").textContent = formatRupiah(totalKebutuhan);
+      document.getElementById("labelTotalLembur").textContent = formatRupiah(totalLembur);
+
+      const denom = Math.max(totalPemasukan, 1);
+      const pPot = Math.min(100, (totalPotongan / denom) * 100);
+      const pKeb = Math.min(100 - pPot, (totalKebutuhan / denom) * 100);
+      document.getElementById("barPotongan").style.width = pPot + "%";
+      document.getElementById("barKebutuhan").style.width = pKeb + "%";
+      document.getElementById("dispPersenPakai").textContent = Math.round(pPot + pKeb) + "%";
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("listRiwayat");
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch {}
+      if (!list.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Belum ada riwayat tersimpan.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((h, i) => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/70 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs text-slate-400">${escapeHtml(h.tanggal)}</p>
+            <p class="text-sm font-bold text-slate-900 tabular-nums">Sisa: ${formatRupiah(h.sisaUang)}</p>
+            <p class="text-[11px] text-slate-500 tabular-nums">THP: ${formatRupiah(h.thp)} • Kebutuhan: ${formatRupiah(h.kebutuhan)}</p>
+          </div>
+          <button onclick="deleteHistory(${i})" class="text-xs text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50">Hapus</button>
+        </div>
+      `).join("");
+    }
+
+    window.deleteHistory = function(idx) {
+      const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      list.splice(idx, 1);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      renderHistory();
+    };
+
+    function renderAll() {
+      document.getElementById("inputGajiPokok").value = Number(state.gajiPokok || 0).toLocaleString("id-ID");
+      document.getElementById("modeLembur").value = state.modeLembur;
+      document.getElementById("inputJamLembur").value = state.jamLembur;
+      document.getElementById("inputTarifLembur").value =
+        state.modeLembur === "manual" ? Number(state.tarifLembur || 0).toLocaleString("id-ID") : state.tarifLembur;
+
+      renderItems("listTunjangan", state.tunjangan, "text-emerald-700 font-semibold");
+      renderItems("listPotongan", state.potongan, "text-rose-700 font-semibold");
+      renderItems("listKebutuhan", state.kebutuhan, "text-amber-700 font-semibold");
+      updateSummary();
+      renderHistory();
+    }
+
+    // Events
+    document.getElementById("inputGajiPokok").addEventListener("input", (e) => {
+      const n = parseRupiah(e.target.value);
+      state.gajiPokok = n;
+      e.target.value = n.toLocaleString("id-ID");
+      saveState();
+      updateSummary();
+    });
+
+    document.getElementById("modeLembur").addEventListener("change", (e) => {
+      state.modeLembur = e.target.value;
+      state.tarifLembur = state.modeLembur === "standar" ? 1.5 : 25000;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("inputJamLembur").addEventListener("input", (e) => {
+      state.jamLembur = Number(e.target.value) || 0;
+      saveState();
+      updateSummary();
+    });
+
+    document.getElementById("inputTarifLembur").addEventListener("input", (e) => {
+      if (state.modeLembur === "manual") {
+        const n = parseRupiah(e.target.value);
+        state.tarifLembur = n;
+        e.target.value = n.toLocaleString("id-ID");
+      } else {
+        state.tarifLembur = parseFloat(e.target.value) || 1.5;
+      }
+      saveState();
+      updateSummary();
+    });
+
+    document.getElementById("btnAddTunjangan").addEventListener("click", () => {
+      state.tunjangan.push({ nama: "Tunjangan Baru", nominal: 0 });
+      saveState(); renderAll();
+    });
+    document.getElementById("btnAddPotongan").addEventListener("click", () => {
+      state.potongan.push({ nama: "Potongan Baru", nominal: 0 });
+      saveState(); renderAll();
+    });
+    document.getElementById("btnAddKebutuhan").addEventListener("click", () => {
+      state.kebutuhan.push({ nama: "Kebutuhan Baru", nominal: 0 });
+      saveState(); renderAll();
+    });
+
+    document.getElementById("btnSaveHistory").addEventListener("click", () => {
+      const totalTunjangan = state.tunjangan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const totalLembur = hitungLembur();
+      const totalPotongan = state.potongan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const totalKebutuhan = state.kebutuhan.reduce((a, b) => a + (b.nominal || 0), 0);
+      const thp = state.gajiPokok + totalTunjangan + totalLembur - totalPotongan;
+      const sisaUang = thp - totalKebutuhan;
+
+      const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      list.unshift({
+        tanggal: new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }),
+        thp, kebutuhan: totalKebutuhan, sisaUang
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+      renderHistory();
+      showToast("Riwayat tersimpan!");
+    });
+
+    document.getElementById("btnCopyWA").addEventListener("cli
